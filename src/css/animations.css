@@ -1,0 +1,173 @@
+/* Animation Styles */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateX(-100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
+}
+
+@keyframes rotate {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes glow {
+    0%, 100% {
+        box-shadow: 0 0 5px rgba(255, 215, 0, 0.5);
+    }
+    50% {
+        box-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+    }
+}
+
+/* Panel Animations */
+.panel {
+    animation: fadeIn 0.5s ease-out;
+}
+
+.panel.slide-in {
+    animation: slideIn 0.5s ease-out;
+}
+
+/* Button Animations */
+.control-btn:active {
+    transform: translateY(0);
+    transition: transform 0.1s ease;
+}
+
+.planet-btn {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.planet-btn:hover .planet-color {
+    animation: glow 2s infinite;
+}
+
+/* Loading Animations */
+.loading-progress {
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+#loading-text {
+    animation: pulse 2s infinite;
+}
+
+/* Planet Selection Animation */
+.planet-btn.selected {
+    animation: pulse 1s ease-in-out;
+}
+
+/* Hover Effects */
+.control-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+    transition: all 0.3s ease;
+}
+
+.close-btn:hover {
+    transform: rotate(90deg);
+    transition: transform 0.3s ease;
+}
+
+/* Focus Animations */
+input[type="range"]:focus {
+    outline: 2px solid #ffd700;
+    outline-offset: 2px;
+}
+
+input[type="checkbox"]:focus {
+    outline: 2px solid #ffd700;
+    outline-offset: 2px;
+}
+
+/* Performance Indicator Animation */
+#fps-counter.low-fps {
+    color: #ff4444;
+    animation: pulse 1s infinite;
+}
+
+/* Panel Transitions */
+.panel-enter {
+    opacity: 0;
+    transform: scale(0.9) translateY(-10px);
+}
+
+.panel-enter-active {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    transition: all 0.3s ease-out;
+}
+
+.panel-exit {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+}
+
+.panel-exit-active {
+    opacity: 0;
+    transform: scale(0.9) translateY(-10px);
+    transition: all 0.3s ease-in;
+}
+
+/* Mobile Touch Animations */
+@media (hover: none) {
+    .control-btn:active,
+    .planet-btn:active {
+        transform: scale(0.95);
+        transition: transform 0.1s ease;
+    }
+}
+
+/* Smooth scrolling for panels */
+.panel {
+    scroll-behavior: smooth;
+}
+
+/* Loading screen exit animation */
+#loading-screen.fade-out {
+    opacity: 0;
+    transition: opacity 1s ease-out;
+}
+
+/* Planet info panel entrance */
+#planet-info:not(.hidden) {
+    animation: slideIn 0.4s ease-out;
+}
+
+/* Speed value highlight */
+#speed-value {
+    transition: color 0.3s ease;
+}
+
+#speed-value.changed {
+    color: #ff6b35;
+    animation: pulse 0.5s ease-out;
+}
