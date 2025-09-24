@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Solar System Explorer</title>
+    <link rel="stylesheet" href="src/css/reset.css">
+    <link rel="stylesheet" href="src/css/ui.css">
+    <link rel="stylesheet" href="src/css/animations.css">
+</head>
+<body>
+    <div id="loading-screen">
+        <div class="loading-content">
+            <h1>3D Solar System Explorer</h1>
+            <div class="loading-bar">
+                <div class="loading-progress"></div>
+            </div>
+            <p id="loading-text">Initializing solar system...</p>
+        </div>
+    </div>
+
+    <div id="app">
+        <canvas id="three-canvas"></canvas>
+        
+        <!-- UI Controls -->
+        <div id="ui-container">
+            <!-- Planet Information Panel -->
+            <div id="planet-info" class="panel hidden">
+                <button id="close-info" class="close-btn">&times;</button>
+                <h2 id="planet-name">Earth</h2>
+                <div class="planet-stats">
+                    <div class="stat">
+                        <span class="label">Radius:</span>
+                        <span id="planet-radius">6,371 km</span>
+                    </div>
+                    <div class="stat">
+                        <span class="label">Distance from Sun:</span>
+                        <span id="planet-distance">149.6 million km</span>
+                    </div>
+                    <div class="stat">
+                        <span class="label">Orbital Period:</span>
+                        <span id="planet-period">365.25 days</span>
+                    </div>
+                    <div class="stat">
+                        <span class="label">Rotation Period:</span>
+                        <span id="planet-rotation">24 hours</span>
+                    </div>
+                </div>
+                <p id="planet-description">The third planet from the Sun and the only known planet to harbor life.</p>
+            </div>
+
+            <!-- Control Panel -->
+            <div id="control-panel" class="panel">
+                <h3>🚀 Interactive Controls</h3>
+                
+                <div class="control-group">
+                    <h4>Camera Presets</h4>
+                    <button id="preset-overview" class="control-btn">� Overview</button>
+                    <button id="preset-inner" class="control-btn">🪐 Inner Planets</button>
+                    <button id="preset-outer" class="control-btn">🌟 Outer Planets</button>
+                    <button id="reset-view" class="control-btn">�🏠 Reset View</button>
+                </div>
+                
+                <div class="control-group">
+                    <h4>View Options</h4>
+                    <label for="show-orbits">
+                        <input type="checkbox" id="show-orbits" checked>
+                        Show Orbits
+                    </label>
+                    <label for="auto-rotate">
+                        <input type="checkbox" id="auto-rotate">
+                        Auto Rotate
+                    </label>
+                    <label for="show-names">
+                        <input type="checkbox" id="show-names">
+                        Show Names
+                    </label>
+                </div>
+                
+                <div class="control-group">
+                    <h4>Quick Actions</h4>
+                    <button id="show-help" class="control-btn">❓ Keyboard Shortcuts</button>
+                    <button id="random-planet" class="control-btn">🎲 Random Planet</button>
+                    <button id="follow-earth" class="control-btn">🌍 Follow Earth</button>
+                </div>
+            </div>
+
+            <!-- Planet List -->
+            <div id="planet-list" class="panel">
+                <h3>Planets</h3>
+                <div id="planet-buttons">
+                    <!-- Planet buttons will be generated dynamically -->
+                </div>
+            </div>
+
+            <!-- Instructions -->
+            <div id="instructions" class="panel">
+                <h3>🎮 How to Use</h3>
+                <div class="instructions-section">
+                    <h4>🖱️ Mouse Controls</h4>
+                    <ul>
+                        <li><strong>Click:</strong> Select & focus on planet</li>
+                        <li><strong>Drag:</strong> Rotate view</li>
+                        <li><strong>Wheel:</strong> Zoom in/out</li>
+                        <li><strong>Right + Drag:</strong> Pan camera</li>
+                        <li><strong>Hover:</strong> See planet names</li>
+                    </ul>
+                </div>
+                
+                <div class="instructions-section">
+                    <h4>⌨️ Keyboard Shortcuts</h4>
+                    <ul>
+                        <li><strong>H:</strong> Show all shortcuts</li>
+                        <li><strong>Q-O:</strong> Jump to planets</li>
+                        <li><strong>1-3:</strong> Camera presets</li>
+                        <li><strong>R:</strong> Reset view</li>
+                        <li><strong>A:</strong> Auto rotate</li>
+                    </ul>
+                </div>
+                
+                <p class="real-time-note">
+                    ⏱️ Real-time astronomical simulation active!
+                </p>
+            </div>
+        </div>
+
+        <!-- Performance Monitor -->
+        <div id="performance-monitor">
+            <div>FPS: <span id="fps-counter">60</span></div>
+            <div>Objects: <span id="object-counter">0</span></div>
+        </div>
+    </div>
+
+    <!-- Three.js Core Library (Fixed Version) -->
+    <script src="https://unpkg.com/three@0.149.0/build/three.min.js"></script>
+    <script>
+        // Ensure THREE is loaded before proceeding
+        if (typeof THREE === 'undefined') {
+            console.error('THREE.js failed to load');
+        } else {
+            console.log('THREE.js loaded successfully, version:', THREE.REVISION);
+        }
+    </script>
+    <script src="https://unpkg.com/three@0.149.0/examples/js/controls/OrbitControls.js" onload="console.log('OrbitControls loaded:', typeof THREE.OrbitControls)" onerror="console.error('Failed to load OrbitControls')"></script>
+    <script>
+        // Immediate fallback for OrbitControls
+        function checkAndLoadOrbitControls() {
+            if (typeof THREE === 'undefined' || !THREE.OrbitControls) {
+                console.log('Loading OrbitControls fallback...');
+                const script = document.createElement('script');
+                script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r149/controls/OrbitControls.js';
+                script.onload = () => console.log('OrbitControls fallback loaded');
+                script.onerror = () => {
+                    console.error('OrbitControls fallback failed');
+                    // Manual OrbitControls implementation as last resort
+                    loadManualOrbitControls();
+                };
+                document.head.appendChild(script);
+            }
+        }
+        
+        // Check immediately and then again after a short delay
+        setTimeout(checkAndLoadOrbitControls, 50);
+        setTimeout(() => {
+            if (typeof THREE === 'undefined' || !THREE.OrbitControls) {
+                loadManualOrbitControls();
+            }
+        }, 200);
+        
+        // Manual OrbitControls implementation as absolute fallback
+        function loadManualOrbitControls() {
+            console.log('Loading manual OrbitControls...');
+            
+            // Create a simplified OrbitControls constructor
+            THREE.OrbitControls = function(camera, domElement) {
+                const scope = this;
+                
+                // Basic properties
+                this.camera = camera;
+                this.domElement = domElement || document;
+                this.enabled = true;
+                this.enableDamping = true;
+                this.dampingFactor = 0.1;
+                this.enableZoom = true;
+                this.enableRotate = true;
+                this.enablePan = true;
+                this.minDistance = 1;
+                this.maxDistance = 1000;
+                this.minPolarAngle = 0;
+                this.maxPolarAngle = Math.PI;
+                this.target = new THREE.Vector3(0, 0, 0);
+                
+                // Event system
+                this._listeners = {};
+                
+                this.addEventListener = function(type, listener) {
+                    if (!this._listeners[type]) {
+                        this._listeners[type] = [];
+                    }
+                    this._listeners[type].push(listener);
+                };
+                
+                this.removeEventListener = function(type, listener) {
+                    if (!this._listeners[type]) return;
+                    const index = this._listeners[type].indexOf(listener);
+                    if (index !== -1) {
+                        this._listeners[type].splice(index, 1);
+                    }
+                };
+                
+                this.dispatchEvent = function(event) {
+                    if (!this._listeners[event.type]) return;
+                    this._listeners[event.type].forEach(listener => {
+                        listener(event);
+                    });
+                };
+                
+                // Mouse tracking variables
+                let isMouseDown = false;
+                let mouseButton = -1;
+                let lastMouse = { x: 0, y: 0 };
+                
+                // Spherical coordinates for camera
+                const spherical = new THREE.Spherical();
+                const sphericalDelta = new THREE.Spherical();
+                
+                // Track camera changes
+                let lastPosition = new THREE.Vector3();
+                let lastQuaternion = new THREE.Quaternion();
+                
+                // Initialize spherical from camera position
+                function updateSpherical() {
+                    const offset = new THREE.Vector3();
+                    offset.copy(scope.camera.position).sub(scope.target);
+                    spherical.setFromVector3(offset);
+                    lastPosition.copy(scope.camera.position);
+                    lastQuaternion.copy(scope.camera.quaternion);
+                }
+                updateSpherical();
+                
+                // Mouse event handlers
+                const onMouseDown = (event) => {
+                    if (!scope.enabled) return;
+                    event.preventDefault();
+                    
+                    isMouseDown = true;
+                    mouseButton = event.button;
+                    lastMouse.x = event.clientX;
+                    lastMouse.y = event.clientY;
+                    
+                    scope.dispatchEvent({ type: 'start' });
+                };
+                
+                const onMouseMove = (event) => {
+                    if (!scope.enabled || !isMouseDown) return;
+                    event.preventDefault();
+                    
+                    const deltaX = event.clientX - lastMouse.x;
+                    const deltaY = event.clientY - lastMouse.y;
+                    
+                    if (mouseButton === 0) { // Left button - rotate
+                        sphericalDelta.theta -= deltaX * 0.01;
+                        sphericalDelta.phi -= deltaY * 0.01;
+                    }
+                    
+                    lastMouse.x = event.clientX;
+                    lastMouse.y = event.clientY;
+                };
+                
+                const onMouseUp = (event) => {
+                    if (!scope.enabled) return;
+                    isMouseDown = false;
+                    mouseButton = -1;
+                    
+                    scope.dispatchEvent({ type: 'end' });
+                };
+                
+                const onWheel = (event) => {
+                    if (!scope.enabled) return;
+                    event.preventDefault();
+                    
+                    const scale = event.deltaY > 0 ? 1.1 : 0.9;
+                    spherical.radius = Math.max(scope.minDistance, 
+                        Math.min(scope.maxDistance, spherical.radius * scale));
+                };
+                
+                // Add event listeners
+                this.domElement.addEventListener('mousedown', onMouseDown, false);
+                this.domElement.addEventListener('mousemove', onMouseMove, false);
+                this.domElement.addEventListener('mouseup', onMouseUp, false);
+                this.domElement.addEventListener('wheel', onWheel, false);
+                
+                // Update camera position
+                this.update = function() {
+                    // Apply deltas
+                    spherical.theta += sphericalDelta.theta;
+                    spherical.phi += sphericalDelta.phi;
+                    
+                    // Restrict phi to be between desired limits
+                    spherical.phi = Math.max(scope.minPolarAngle, 
+                        Math.min(scope.maxPolarAngle, spherical.phi));
+                    
+                    // Restrict radius to be between desired limits
+                    spherical.radius = Math.max(scope.minDistance, 
+                        Math.min(scope.maxDistance, spherical.radius));
+                    
+                    // Update camera position
+                    const offset = new THREE.Vector3();
+                    offset.setFromSpherical(spherical);
+                    scope.camera.position.copy(scope.target).add(offset);
+                    scope.camera.lookAt(scope.target);
+                    
+                    // Check if camera has changed and dispatch change event
+                    if (!scope.camera.position.equals(lastPosition) || 
+                        !scope.camera.quaternion.equals(lastQuaternion)) {
+                        scope.dispatchEvent({ type: 'change' });
+                        lastPosition.copy(scope.camera.position);
+                        lastQuaternion.copy(scope.camera.quaternion);
+                    }
+                    
+                    // Apply damping
+                    if (scope.enableDamping) {
+                        sphericalDelta.theta *= (1 - scope.dampingFactor);
+                        sphericalDelta.phi *= (1 - scope.dampingFactor);
+                    } else {
+                        sphericalDelta.theta = 0;
+                        sphericalDelta.phi = 0;
+                    }
+                };
+                
+                this.dispose = function() {
+                    scope.domElement.removeEventListener('mousedown', onMouseDown, false);
+                    scope.domElement.removeEventListener('mousemove', onMouseMove, false);
+                    scope.domElement.removeEventListener('mouseup', onMouseUp, false);
+                    scope.domElement.removeEventListener('wheel', onWheel, false);
+                };
+                
+                // Initialize
+                this.update();
+            };
+            
+            console.log('✅ Manual OrbitControls created and ready!');
+        }
+    </script>
+
+    <!-- Debug Script (remove in production) -->
+    <script src="src/js/debug.js"></script>
+    
+    <!-- Application Scripts -->
+    <script src="src/js/data/constants.js"></script>
+    <script src="src/js/data/planetary-data.js"></script>
+    <script src="src/js/utils/math-utils.js"></script>
+    <script src="src/js/utils/texture-loader.js"></script>
+    <script src="src/js/utils/performance-monitor.js"></script>
+    <script src="src/js/core/renderer-setup.js"></script>
+    <script src="src/js/core/camera-controller.js"></script>
+    <script src="src/js/core/scene-manager.js"></script>
+    <script src="src/js/objects/celestial-body.js"></script>
+    <script src="src/js/objects/orbit-system.js"></script>
+    <script src="src/js/objects/starfield.js"></script>
+    <script src="src/js/systems/orbital-mechanics.js"></script>
+    <script src="src/js/systems/interaction-system.js"></script>
+    <script src="src/js/systems/ui-manager.js"></script>
+    <script src="src/js/main.js"></script>
+</body>
+</html>

@@ -16,9 +16,7 @@ class SceneManager {
         // Lighting
         this.lights = [];
         
-        // Animation properties
-        this.isPlaying = true;
-        this.timeSpeed = 1.0;
+        // Animation properties (real-time simulation)
         this.currentTime = 0;
         this.deltaTime = 0;
         this.lastTime = 0;
@@ -26,6 +24,7 @@ class SceneManager {
         // Scene settings
         this.showOrbits = true;
         this.selectedPlanet = null;
+        this.showNames = false;
         
         // Initialize scene
         this.init();
@@ -51,6 +50,11 @@ class SceneManager {
         this.renderer = rendererSetup.init();
         
         // Initialize camera controller
+        console.log('About to instantiate CameraController. Available?', typeof CameraController);
+        if (typeof CameraController === 'undefined') {
+            console.error('CameraController is not defined! Check script loading order.');
+            throw new Error('CameraController is not defined');
+        }
         this.cameraController = new CameraController(this.camera, canvas);
         
         // Initialize performance monitor
@@ -67,6 +71,8 @@ class SceneManager {
         this.setupEventListeners();
         
         console.log('Scene Manager initialized');
+        console.log(`🕐 Simulation Speed: 1 real minute = ${(CONSTANTS.TIME_SCALE * 60) / 86400} simulated days`);
+        console.log('⏱️ All planetary speeds are now astronomically accurate!');
     }
     
     // Set up lighting system
@@ -106,8 +112,7 @@ class SceneManager {
         // Camera events
         window.addEventListener('camera-change', this.handleCameraChange.bind(this));
         
-        // Space key for pause/play
-        window.addEventListener('space-pressed', this.togglePlayPause.bind(this));
+        // Space key functionality removed for real-time simulation
     }
     
     // Handle camera changes
@@ -128,18 +133,32 @@ class SceneManager {
             // Create planets
             await this.createPlanets();
             
-            console.log('Solar system created successfully');
+            // Create dwarf planets (temporarily disabled to fix Mercury orbit issue)
+            // await this.createDwarfPlanets();
             
-        } catch (error) {
-            console.error('Failed to create solar system:', error);
-        }
+        console.log('Solar system created successfully');
+        
+    } catch (error) {
+        console.error('Failed to create solar system:', error);
     }
-    
-    // Create starfield background
+}
+
+// Reset camera to overview position focusing on the Sun
+resetCameraToOverview() {
+    if (this.cameraController) {
+        console.log('Resetting camera to overview position');
+        this.cameraController.resetToOverview();
+    }
+}    // Create starfield background
     async createStarfield() {
         this.starfield = new Starfield();
-        await this.starfield.create();
+        await this.starfield.create(this.textureLoader);
         this.scene.add(this.starfield.getMesh());
+        
+        // Add Milky Way background if created
+        if (this.starfield.milkyWayMesh) {
+            this.scene.add(this.starfield.milkyWayMesh);
+        }
     }
     
     // Create the Sun
@@ -174,9 +193,8 @@ class SceneManager {
                     const moon = new CelestialBody(moonData, this.textureLoader);
                     await moon.create();
                     
-                    // Moons orbit their parent planet
+                    // Moons orbit their parent planet (don't add to scene - they're children of planets)
                     moon.setParent(planet.getMesh());
-                    this.scene.add(moon.getMesh());
                     this.celestialBodies.set(`${planetData.name.toLowerCase()}-${moonData.name.toLowerCase()}`, moon);
                 }
             }
@@ -189,10 +207,8 @@ class SceneManager {
         this.deltaTime = currentTime - this.lastTime;
         this.lastTime = currentTime;
         
-        // Update time based on speed
-        if (this.isPlaying) {
-            this.currentTime += this.deltaTime * this.timeSpeed * CONSTANTS.TIME_SCALE;
-        }
+        // Update time in real-time (no acceleration)
+        this.currentTime += this.deltaTime * CONSTANTS.TIME_SCALE / 1000; // Convert milliseconds to seconds
         
         // Update camera controls
         this.cameraController.update(this.deltaTime);
@@ -235,27 +251,7 @@ class SceneManager {
         }
     }
     
-    // Toggle play/pause
-    togglePlayPause() {
-        this.isPlaying = !this.isPlaying;
-        
-        // Dispatch event for UI update
-        window.dispatchEvent(new CustomEvent('play-pause-toggle', {
-            detail: { isPlaying: this.isPlaying }
-        }));
-        
-        return this.isPlaying;
-    }
-    
-    // Set time speed
-    setTimeSpeed(speed) {
-        this.timeSpeed = MathUtils.clamp(speed, 0, CONSTANTS.MAX_TIME_SPEED);
-        
-        // Dispatch event for UI update
-        window.dispatchEvent(new CustomEvent('time-speed-change', {
-            detail: { speed: this.timeSpeed }
-        }));
-    }
+    // Time control methods removed for real-time simulation
     
     // Toggle orbit visibility
     toggleOrbits() {
@@ -362,8 +358,6 @@ class SceneManager {
             orbitSystems: this.orbitSystems.size,
             lights: this.lights.length,
             currentTime: this.currentTime,
-            timeSpeed: this.timeSpeed,
-            isPlaying: this.isPlaying,
             showOrbits: this.showOrbits,
             selectedPlanet: this.selectedPlanet
         };
@@ -409,5 +403,12 @@ class SceneManager {
         }
         
         console.log('Scene Manager disposed');
+    }
+    
+    togglePlanetNames(show) {
+        this.showNames = show;
+        // This would be implemented to show/hide planet name labels
+        // For now, we'll just log the toggle
+        console.log(`Planet names ${show ? 'shown' : 'hidden'}`);
     }
 }

@@ -17,8 +17,12 @@ class CelestialBody {
         this.eccentricity = data.eccentricity || 0;
         this.inclination = data.inclination || 0;
         
-        // Visual properties
-        this.radius = data.radius * CONSTANTS.PLANET_SCALE;
+        // Visual properties - use different scaling for stars vs planets
+        if (data.type === 'star') {
+            this.radius = data.radius * CONSTANTS.SUN_SCALE;
+        } else {
+            this.radius = data.radius * CONSTANTS.PLANET_SCALE;
+        }
         this.color = data.color;
         this.isSelected = false;
         this.isLowQuality = false;
@@ -36,15 +40,43 @@ class CelestialBody {
         this.calculateAnimationSpeeds();
     }
     
-    // Calculate animation speeds based on real data
+    // Calculate animation speeds based on real astronomical data
     calculateAnimationSpeeds() {
-        // Rotation speed (radians per time unit)
-        this.rotationSpeed = this.rotationPeriod > 0 ? 
-            (2 * Math.PI) / (this.rotationPeriod * 3600) : 0; // Convert hours to seconds
+        // Rotation speed (radians per simulation time unit)
+        // Note: Negative rotation periods indicate retrograde rotation (like Venus)
+        if (this.rotationPeriod !== 0) {
+            const rotationPeriodSeconds = Math.abs(this.rotationPeriod) * 3600; // Convert hours to seconds
+            this.rotationSpeed = (2 * Math.PI) / rotationPeriodSeconds;
+            
+            // Reverse direction for retrograde rotation
+            if (this.rotationPeriod < 0) {
+                this.rotationSpeed = -this.rotationSpeed;
+            }
+        } else {
+            this.rotationSpeed = 0;
+        }
         
-        // Orbital speed (radians per time unit)
-        this.orbitalSpeed = this.orbitalPeriod > 0 ? 
-            (2 * Math.PI) / (this.orbitalPeriod * 86400) : 0; // Convert days to seconds
+        // Orbital speed (radians per simulation time unit)
+        if (this.orbitalPeriod > 0) {
+            const orbitalPeriodSeconds = this.orbitalPeriod * 86400; // Convert days to seconds
+            this.orbitalSpeed = (2 * Math.PI) / orbitalPeriodSeconds;
+        } else {
+            this.orbitalSpeed = 0;
+        }
+        
+        // Debug logging with Earth comparisons for verification
+        if (this.data.name) {
+            const earthRotationSpeed = (2 * Math.PI) / (24 * 3600); // Earth's rotation: 24 hours
+            const earthOrbitalSpeed = (2 * Math.PI) / (365.25 * 86400); // Earth's orbit: 365.25 days
+            
+            console.log(`${this.data.name} realistic timing:`, {
+                rotationPeriod: this.rotationPeriod + ' hours',
+                orbitalPeriod: this.orbitalPeriod + ' days',
+                rotationVsEarth: this.rotationSpeed !== 0 ? (earthRotationSpeed / Math.abs(this.rotationSpeed)).toFixed(2) + 'x' : 'N/A',
+                orbitalVsEarth: this.orbitalSpeed !== 0 ? (earthOrbitalSpeed / this.orbitalSpeed).toFixed(2) + 'x' : 'N/A',
+                retrograde: this.rotationPeriod < 0 ? 'YES' : 'NO'
+            });
+        }
     }
     
     // Create the 3D mesh
@@ -56,11 +88,26 @@ class CelestialBody {
             
             const geometry = new THREE.SphereGeometry(this.radius, segments, segments);
             
-            // Load texture
-            let texture;
+            // Load textures
+            let texture, nightTexture, cloudsTexture, normalMap, specularMap;
+            
             if (this.data.texture && this.textureLoader) {
                 try {
                     texture = await this.textureLoader.loadTexture(this.data.texture);
+                    
+                    // Load additional Earth textures if available
+                    if (this.data.nightTexture) {
+                        nightTexture = await this.textureLoader.loadTexture(this.data.nightTexture);
+                    }
+                    if (this.data.cloudsTexture) {
+                        cloudsTexture = await this.textureLoader.loadTexture(this.data.cloudsTexture);
+                    }
+                    if (this.data.normalMap) {
+                        normalMap = await this.textureLoader.loadTexture(this.data.normalMap);
+                    }
+                    if (this.data.specularMap) {
+                        specularMap = await this.textureLoader.loadTexture(this.data.specularMap);
+                    }
                 } catch (error) {
                     console.warn(`Failed to load texture for ${this.data.name}, using procedural texture`);
                     texture = this.textureLoader.createProceduralTexture(this.data);
@@ -69,19 +116,31 @@ class CelestialBody {
                 texture = this.textureLoader.createProceduralTexture(this.data);
             }
             
-            // Create material
+            // Create material with enhanced textures
             const materialConfig = {
                 map: texture,
                 color: this.color
             };
             
+            // Add normal map if available
+            if (normalMap) {
+                materialConfig.normalMap = normalMap;
+            }
+            
+            // Add specular map if available
+            if (specularMap) {
+                materialConfig.specularMap = specularMap;
+            }
+            
             // Special handling for the Sun
             if (this.data.type === 'star') {
+                // For the Sun, use MeshLambertMaterial which supports emissive properties
                 materialConfig.emissive = new THREE.Color(this.color);
                 materialConfig.emissiveIntensity = 0.5;
-                this.material = new THREE.MeshBasicMaterial(materialConfig);
-            } else {
                 this.material = new THREE.MeshLambertMaterial(materialConfig);
+            } else {
+                // Use MeshPhongMaterial for better lighting and texture support
+                this.material = new THREE.MeshPhongMaterial(materialConfig);
             }
             
             // Create mesh
@@ -108,10 +167,17 @@ class CelestialBody {
                 await this.createRings();
             }
             
-            // Set initial position
+        // Set initial position
+        if (this.data.type === 'star') {
+            // Stars (Sun) stay at origin
+            this.mesh.position.set(0, 0, 0);
+            console.log(`${this.data.name} positioned at origin`);
+        } else {
+            // Planets get randomized starting positions
+            const initialPhase = Math.random() * 2 * Math.PI;
+            this.initialPhase = initialPhase;
             this.updatePosition(0);
-            
-            console.log(`Created celestial body: ${this.data.name}`);
+        }            console.log(`Created celestial body: ${this.data.name}`);
             
         } catch (error) {
             console.error(`Failed to create celestial body ${this.data.name}:`, error);
@@ -125,11 +191,24 @@ class CelestialBody {
         const atmosphereRadius = this.radius * 1.1;
         const geometry = new THREE.SphereGeometry(atmosphereRadius, 32, 32);
         
-        // Create atmosphere texture
-        const atmosphereTexture = this.textureLoader.createAtmosphereTexture(
-            this.data.atmosphereColor || this.color,
-            0.3
-        );
+        // Load custom atmosphere texture if available
+        let atmosphereTexture;
+        if (this.data.atmosphereTexture) {
+            try {
+                atmosphereTexture = await this.textureLoader.loadTexture(this.data.atmosphereTexture);
+            } catch (error) {
+                console.warn(`Failed to load atmosphere texture for ${this.data.name}, using procedural`);
+                atmosphereTexture = this.textureLoader.createAtmosphereTexture(
+                    this.data.atmosphereColor || this.color,
+                    0.3
+                );
+            }
+        } else {
+            atmosphereTexture = this.textureLoader.createAtmosphereTexture(
+                this.data.atmosphereColor || this.color,
+                0.3
+            );
+        }
         
         const material = new THREE.MeshBasicMaterial({
             map: atmosphereTexture,
@@ -152,12 +231,26 @@ class CelestialBody {
         
         const geometry = new THREE.RingGeometry(innerRadius, outerRadius, 64);
         
-        // Create ring texture
-        const ringTexture = this.textureLoader.createRingTexture(
-            innerRadius / outerRadius,
-            1.0,
-            0xCCCCCC
-        );
+        // Load custom ring texture if available
+        let ringTexture;
+        if (this.data.ringTexture) {
+            try {
+                ringTexture = await this.textureLoader.loadTexture(this.data.ringTexture);
+            } catch (error) {
+                console.warn(`Failed to load ring texture for ${this.data.name}, using procedural`);
+                ringTexture = this.textureLoader.createRingTexture(
+                    innerRadius / outerRadius,
+                    1.0,
+                    0xCCCCCC
+                );
+            }
+        } else {
+            ringTexture = this.textureLoader.createRingTexture(
+                innerRadius / outerRadius,
+                1.0,
+                0xCCCCCC
+            );
+        }
         
         const material = new THREE.MeshLambertMaterial({
             map: ringTexture,
@@ -180,10 +273,13 @@ class CelestialBody {
             return;
         }
         
-        // Calculate orbital position
+        // Calculate orbital position with proper timing and initial phase offset
+        const orbitalPeriodSeconds = this.orbitalPeriod * 86400; // Convert days to seconds
+        const timeWithPhase = time + (this.initialPhase || 0) / (2 * Math.PI) * orbitalPeriodSeconds;
+        
         const orbitalPosition = MathUtils.calculateOrbitalPosition(
-            time,
-            this.orbitalPeriod * 86400, // Convert days to seconds
+            timeWithPhase,
+            orbitalPeriodSeconds,
             this.orbitalRadius,
             this.eccentricity,
             this.inclination
@@ -206,9 +302,10 @@ class CelestialBody {
         this.mesh.position.set(scaledPosition.x, scaledPosition.y, scaledPosition.z);
     }
     
-    // Update rotation
+    // Update rotation based on real rotational periods
     rotate(time) {
-        if (this.rotationSpeed > 0) {
+        if (this.rotationSpeed !== 0) {
+            // Calculate rotation angle based on simulation time and rotation speed
             const rotationAngle = time * this.rotationSpeed;
             this.mesh.rotation.y = rotationAngle;
         }

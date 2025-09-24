@@ -23,7 +23,9 @@ class PerformanceMonitor {
         };
         
         this.isLowPerformance = false;
-        this.performanceThreshold = 30; // FPS threshold for low performance
+        this.performanceThreshold = 15; // FPS threshold for low performance (more reasonable)
+        this.initializationTime = performance.now();
+        this.skipPerformanceCheck = true; // Skip performance checks during initialization
         
         this.callbacks = {
             onFPSUpdate: null,
@@ -81,6 +83,12 @@ class PerformanceMonitor {
     
     // Check for performance issues
     checkPerformance() {
+        // Skip performance checks for the first few seconds to allow initialization
+        if (this.skipPerformanceCheck && (performance.now() - this.initializationTime) < 5000) {
+            return;
+        }
+        this.skipPerformanceCheck = false;
+        
         const wasLowPerformance = this.isLowPerformance;
         this.isLowPerformance = this.averageFPS < this.performanceThreshold;
         

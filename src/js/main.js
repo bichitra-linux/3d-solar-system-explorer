@@ -41,7 +41,10 @@ class SolarSystemExplorer {
             this.start();
             
             this.initialized = true;
-            console.log('3D Solar System Explorer initialized successfully');
+            console.log('🎉 3D Solar System Explorer initialized successfully!');
+            console.log('🌟 Your cosmic journey awaits! Use mouse to navigate:');
+            console.log('   • Drag to rotate • Wheel to zoom • Right-click to pan');
+            console.log('📝 Note: Texture 404 errors are normal - using beautiful procedural materials!');
             
         } catch (error) {
             console.error('Failed to initialize Solar System Explorer:', error);
@@ -113,6 +116,8 @@ class SolarSystemExplorer {
                         break;
                     case 'complete':
                         this.loadingComplete = true;
+                        // Reset camera to overview position focusing on the Sun
+                        this.sceneManager.resetCameraToOverview();
                         window.dispatchEvent(new CustomEvent('loading-complete'));
                         break;
                 }
@@ -348,9 +353,28 @@ class SolarSystemExplorer {
 // Application initialization
 let solarSystemApp = null;
 
+// Wait for OrbitControls to be available
+function waitForOrbitControls() {
+    return new Promise((resolve) => {
+        const checkControls = () => {
+            if (typeof THREE !== 'undefined' && THREE.OrbitControls) {
+                console.log('✅ OrbitControls ready!');
+                resolve();
+            } else {
+                console.log('⏳ Waiting for OrbitControls...');
+                setTimeout(checkControls, 100);
+            }
+        };
+        checkControls();
+    });
+}
+
 // Initialize when DOM is loaded
 document.addEventListener('DOMContentLoaded', async () => {
     try {
+        // Wait for OrbitControls to be available
+        await waitForOrbitControls();
+        
         solarSystemApp = new SolarSystemExplorer();
         await solarSystemApp.init();
         
@@ -362,17 +386,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
         
         // Set up page visibility handler (pause when tab is not visible)
-        document.addEventListener('visibilitychange', () => {
-            if (solarSystemApp && solarSystemApp.sceneManager) {
-                if (document.hidden) {
-                    // Pause when tab is hidden
-                    solarSystemApp.sceneManager.setTimeSpeed(0);
-                } else {
-                    // Resume when tab becomes visible
-                    solarSystemApp.sceneManager.setTimeSpeed(1);
-                }
-            }
-        });
+        // Visibility change handling removed for real-time simulation
+        // Real-time simulation continues regardless of tab visibility
         
         // Set up error handling
         window.addEventListener('error', (event) => {

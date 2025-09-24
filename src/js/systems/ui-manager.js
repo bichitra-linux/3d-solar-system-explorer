@@ -14,15 +14,23 @@ class UIManager {
             performanceMonitor: document.getElementById('performance-monitor')
         };
         
-        // Control elements
+        // Control elements (time controls removed for real-time simulation)
         this.controls = {
-            timeSpeed: document.getElementById('time-speed'),
-            speedValue: document.getElementById('speed-value'),
-            playPause: document.getElementById('play-pause'),
             resetView: document.getElementById('reset-view'),
             showOrbits: document.getElementById('show-orbits'),
             autoRotate: document.getElementById('auto-rotate'),
-            closeInfo: document.getElementById('close-info')
+            showNames: document.getElementById('show-names'),
+            closeInfo: document.getElementById('close-info'),
+            
+            // Camera presets
+            presetOverview: document.getElementById('preset-overview'),
+            presetInner: document.getElementById('preset-inner'),
+            presetOuter: document.getElementById('preset-outer'),
+            
+            // Quick actions
+            showHelp: document.getElementById('show-help'),
+            randomPlanet: document.getElementById('random-planet'),
+            followEarth: document.getElementById('follow-earth')
         };
         
         // Info elements
@@ -53,15 +61,7 @@ class UIManager {
     
     // Set up event listeners
     setupEventListeners() {
-        // Control panel events
-        if (this.controls.timeSpeed) {
-            this.controls.timeSpeed.addEventListener('input', this.handleTimeSpeedChange.bind(this));
-        }
-        
-        if (this.controls.playPause) {
-            this.controls.playPause.addEventListener('click', this.handlePlayPause.bind(this));
-        }
-        
+        // Control panel events (time controls removed for real-time simulation)
         if (this.controls.resetView) {
             this.controls.resetView.addEventListener('click', this.handleResetView.bind(this));
         }
@@ -78,10 +78,38 @@ class UIManager {
             this.controls.closeInfo.addEventListener('click', this.handleCloseInfo.bind(this));
         }
         
-        // Scene manager events
+        if (this.controls.showNames) {
+            this.controls.showNames.addEventListener('change', this.handleShowNames.bind(this));
+        }
+        
+        // Camera preset controls
+        if (this.controls.presetOverview) {
+            this.controls.presetOverview.addEventListener('click', () => this.handleCameraPreset('overview'));
+        }
+        
+        if (this.controls.presetInner) {
+            this.controls.presetInner.addEventListener('click', () => this.handleCameraPreset('innerPlanets'));
+        }
+        
+        if (this.controls.presetOuter) {
+            this.controls.presetOuter.addEventListener('click', () => this.handleCameraPreset('outerPlanets'));
+        }
+        
+        // Quick action controls
+        if (this.controls.showHelp) {
+            this.controls.showHelp.addEventListener('click', this.handleShowHelp.bind(this));
+        }
+        
+        if (this.controls.randomPlanet) {
+            this.controls.randomPlanet.addEventListener('click', this.handleRandomPlanet.bind(this));
+        }
+        
+        if (this.controls.followEarth) {
+            this.controls.followEarth.addEventListener('click', this.handleFollowEarth.bind(this));
+        }
+        
+        // Scene manager events (time control events removed for real-time simulation)
         window.addEventListener('planet-selected', this.handlePlanetSelected.bind(this));
-        window.addEventListener('play-pause-toggle', this.handlePlayPauseToggle.bind(this));
-        window.addEventListener('time-speed-change', this.handleTimeSpeedUpdate.bind(this));
         window.addEventListener('auto-rotate-toggle', this.handleAutoRotateToggle.bind(this));
         
         // Loading events
@@ -101,6 +129,16 @@ class UIManager {
         PLANETARY_DATA.planets.forEach((planet, index) => {
             this.createPlanetButton(planet, planetButtonsContainer, planet.name.toLowerCase());
         });
+        
+        // Add dwarf planet buttons
+        if (PLANETARY_DATA.dwarfPlanets) {
+            PLANETARY_DATA.dwarfPlanets.forEach((dwarfPlanet, index) => {
+                const button = this.createPlanetButton(dwarfPlanet, planetButtonsContainer, dwarfPlanet.name.toLowerCase());
+                if (button) {
+                    button.classList.add('dwarf-planet-btn');
+                }
+            });
+        }
     }
     
     // Create individual planet button
@@ -127,29 +165,10 @@ class UIManager {
         });
         
         container.appendChild(button);
+        return button;
     }
     
-    // Handle time speed slider change
-    handleTimeSpeedChange(event) {
-        const speed = parseFloat(event.target.value);
-        this.sceneManager.setTimeSpeed(speed);
-        
-        // Update display
-        if (this.controls.speedValue) {
-            this.controls.speedValue.textContent = `${speed.toFixed(1)}x`;
-            this.controls.speedValue.classList.add('changed');
-            
-            setTimeout(() => {
-                this.controls.speedValue.classList.remove('changed');
-            }, 500);
-        }
-    }
-    
-    // Handle play/pause button
-    handlePlayPause() {
-        const isPlaying = this.sceneManager.togglePlayPause();
-        this.updatePlayPauseButton(isPlaying);
-    }
+    // Time controls removed for real-time simulation
     
     // Handle reset view button
     handleResetView() {
@@ -173,6 +192,29 @@ class UIManager {
         this.sceneManager.selectPlanet(null);
     }
     
+    handleShowNames(event) {
+        this.sceneManager.togglePlanetNames(event.target.checked);
+    }
+    
+    handleCameraPreset(preset) {
+        this.cameraController.setCameraPreset(preset);
+    }
+    
+    handleShowHelp() {
+        this.cameraController.showHelp();
+    }
+    
+    handleRandomPlanet() {
+        const planetNames = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
+        const randomPlanet = planetNames[Math.floor(Math.random() * planetNames.length)];
+        this.cameraController.focusPlanet(randomPlanet);
+    }
+    
+    handleFollowEarth() {
+        this.cameraController.focusPlanet('earth');
+        this.cameraController.setFollowMode(true);
+    }
+    
     // Handle planet selection from scene
     handlePlanetSelected(event) {
         const planetName = event.detail.planetName;
@@ -186,23 +228,7 @@ class UIManager {
         }
     }
     
-    // Handle play/pause toggle from scene
-    handlePlayPauseToggle(event) {
-        this.updatePlayPauseButton(event.detail.isPlaying);
-    }
-    
-    // Handle time speed change from scene
-    handleTimeSpeedUpdate(event) {
-        const speed = event.detail.speed;
-        
-        if (this.controls.timeSpeed) {
-            this.controls.timeSpeed.value = speed;
-        }
-        
-        if (this.controls.speedValue) {
-            this.controls.speedValue.textContent = `${speed.toFixed(1)}x`;
-        }
-    }
+    // Time control methods removed for real-time simulation
     
     // Handle auto rotate toggle from scene
     handleAutoRotateToggle(event) {
@@ -282,13 +308,6 @@ class UIManager {
         });
     }
     
-    // Update play/pause button
-    updatePlayPauseButton(isPlaying) {
-        if (this.controls.playPause) {
-            this.controls.playPause.textContent = isPlaying ? '⏸️ Pause' : '▶️ Play';
-        }
-    }
-    
     // Update loading progress
     updateLoadingProgress(progress) {
         this.loadingProgress = progress;
@@ -340,9 +359,19 @@ class UIManager {
             return PLANETARY_DATA.sun;
         }
         
-        return PLANETARY_DATA.planets.find(planet => 
+        // Search in regular planets
+        let planetData = PLANETARY_DATA.planets.find(planet => 
             planet.name.toLowerCase() === planetName.toLowerCase()
         );
+        
+        // If not found, search in dwarf planets
+        if (!planetData && PLANETARY_DATA.dwarfPlanets) {
+            planetData = PLANETARY_DATA.dwarfPlanets.find(dwarfPlanet => 
+                dwarfPlanet.name.toLowerCase() === planetName.toLowerCase()
+            );
+        }
+        
+        return planetData;
     }
     
     // Format distance for display
@@ -446,8 +475,7 @@ class UIManager {
     dispose() {
         // Remove event listeners
         window.removeEventListener('planet-selected', this.handlePlanetSelected.bind(this));
-        window.removeEventListener('play-pause-toggle', this.handlePlayPauseToggle.bind(this));
-        window.removeEventListener('time-speed-change', this.handleTimeSpeedUpdate.bind(this));
+        // Time control event listeners removed for real-time simulation
         window.removeEventListener('auto-rotate-toggle', this.handleAutoRotateToggle.bind(this));
         window.removeEventListener('loading-progress', this.handleLoadingProgress.bind(this));
         window.removeEventListener('loading-complete', this.handleLoadingComplete.bind(this));

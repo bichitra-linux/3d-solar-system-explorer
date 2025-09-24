@@ -23,11 +23,15 @@ class Starfield {
     }
     
     // Create the starfield
-    async create() {
+    async create(textureLoader) {
         try {
+            this.textureLoader = textureLoader;
             this.createStarGeometry();
-            this.createStarMaterial();
+            await this.createStarMaterial();
             this.createStarMesh();
+            
+            // Create Milky Way background
+            this.milkyWayMesh = await this.createMilkyWayBackground();
             
             console.log(`Created starfield with ${this.starCount} stars`);
             
@@ -36,13 +40,12 @@ class Starfield {
         }
     }
     
-    // Create star geometry with positions, colors, and sizes
+    // Create star geometry with positions and colors
     createStarGeometry() {
         this.geometry = new THREE.BufferGeometry();
         
         const positions = new Float32Array(this.starCount * 3);
         const colors = new Float32Array(this.starCount * 3);
-        const sizes = new Float32Array(this.starCount);
         
         for (let i = 0; i < this.starCount; i++) {
             // Generate random point on sphere surface
@@ -61,16 +64,11 @@ class Starfield {
             colors[i * 3] = color.r;
             colors[i * 3 + 1] = color.g;
             colors[i * 3 + 2] = color.b;
-            
-            // Set size with some variation
-            const sizeVariation = 0.5 + Math.random() * 0.5; // 0.5 to 1.0
-            sizes[i] = starType.size * sizeVariation;
         }
         
         // Set attributes
         this.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
         this.geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-        this.geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
     }
     
     // Get random star type based on probability distribution
@@ -90,9 +88,19 @@ class Starfield {
     }
     
     // Create star material with point sprites
-    createStarMaterial() {
-        // Create star texture programmatically
-        const starTexture = this.createStarTexture();
+    async createStarMaterial() {
+        // Try to load real star texture, fallback to procedural
+        let starTexture;
+        if (this.textureLoader) {
+            try {
+                starTexture = await this.textureLoader.loadTexture('../assets/textures/stars.jpg');
+            } catch (error) {
+                console.log('Using procedural star texture');
+                starTexture = this.createStarTexture();
+            }
+        } else {
+            starTexture = this.createStarTexture();
+        }
         
         this.material = new THREE.PointsMaterial({
             map: starTexture,
@@ -100,21 +108,9 @@ class Starfield {
             vertexColors: true,
             blending: THREE.AdditiveBlending,
             sizeAttenuation: false,
-            alphaTest: 0.1
+            alphaTest: 0.1,
+            size: 2.0  // Base size for all stars
         });
-        
-        // Custom shader for size variation
-        this.material.onBeforeCompile = (shader) => {
-            shader.vertexShader = shader.vertexShader.replace(
-                'uniform float size;',
-                'uniform float size;\nattribute float size;'
-            );
-            
-            shader.vertexShader = shader.vertexShader.replace(
-                'gl_PointSize = size;',
-                'gl_PointSize = size * size;'
-            );
-        };
     }
     
     // Create star texture
@@ -161,11 +157,51 @@ class Starfield {
         this.mesh.frustumCulled = false;
     }
     
+    // Create Milky Way background sphere
+    async createMilkyWayBackground() {
+        if (!this.textureLoader) return null;
+        
+        try {
+            // Load Milky Way texture
+            const milkyWayTexture = await this.textureLoader.loadTexture('../assets/textures/stars_milky_way.jpg');
+            
+            // Create large sphere geometry
+            const sphereGeometry = new THREE.SphereGeometry(this.radius * 2, 32, 32);
+            
+            // Create material with Milky Way texture
+            const material = new THREE.MeshBasicMaterial({
+                map: milkyWayTexture,
+                side: THREE.BackSide, // Render on inside of sphere
+                transparent: true,
+                opacity: 0.6
+            });
+            
+            // Create mesh
+            const milkyWayMesh = new THREE.Mesh(sphereGeometry, material);
+            milkyWayMesh.userData = {
+                name: 'milky-way-background',
+                type: 'background'
+            };
+            
+            console.log('Created Milky Way background');
+            return milkyWayMesh;
+            
+        } catch (error) {
+            console.log('Failed to load Milky Way texture, skipping background');
+            return null;
+        }
+    }
+    
     // Update starfield (for any animations)
     update(time, camera) {
         // Starfield can have subtle rotation for visual interest
         if (this.mesh) {
             this.mesh.rotation.y += 0.00001; // Very slow rotation
+        }
+        
+        // Rotate Milky Way background slightly different for depth effect
+        if (this.milkyWayMesh) {
+            this.milkyWayMesh.rotation.y += 0.000005; // Even slower rotation
         }
     }
     
@@ -320,6 +356,9 @@ class Starfield {
         if (this.mesh) {
             this.mesh.visible = visible;
         }
+        if (this.milkyWayMesh) {
+            this.milkyWayMesh.visible = visible;
+        }
     }
     
     // Get starfield statistics
@@ -357,6 +396,22 @@ class Starfield {
             // Remove from parent
             if (this.mesh.parent) {
                 this.mesh.parent.remove(this.mesh);
+            }
+        }
+        
+        // Clean up Milky Way background
+        if (this.milkyWayMesh) {
+            if (this.milkyWayMesh.geometry) {
+                this.milkyWayMesh.geometry.dispose();
+            }
+            if (this.milkyWayMesh.material) {
+                if (this.milkyWayMesh.material.map) {
+                    this.milkyWayMesh.material.map.dispose();
+                }
+                this.milkyWayMesh.material.dispose();
+            }
+            if (this.milkyWayMesh.parent) {
+                this.milkyWayMesh.parent.remove(this.milkyWayMesh);
             }
         }
     }

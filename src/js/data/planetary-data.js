@@ -8,7 +8,7 @@ const PLANETARY_DATA = {
         rotationPeriod: 609.12, // hours (about 25.4 days)
         temperature: 5778, // K
         color: 0xFDB813,
-        texture: "assets/textures/sun.jpg",
+        texture: "../assets/textures/sun.jpg",
         description: "The Sun is the star at the center of our Solar System. It's a nearly perfect sphere of hot plasma, with internal convective motion that generates a magnetic field.",
         hasAtmosphere: true,
         atmosphereColor: 0xFF8C00,
@@ -27,7 +27,7 @@ const PLANETARY_DATA = {
             inclination: 7.005, // degrees
             mass: 3.3011e23, // kg
             color: 0x8C7853,
-            texture: "assets/textures/mercury.jpg",
+            texture: "../assets/textures/mercury.jpg",
             description: "Mercury is the smallest planet in our Solar System and the closest to the Sun. It has extreme temperatures and no atmosphere.",
             moons: [],
             hasAtmosphere: false,
@@ -49,7 +49,8 @@ const PLANETARY_DATA = {
             inclination: 3.39, // degrees
             mass: 4.8675e24, // kg
             color: 0xFFC649,
-            texture: "assets/textures/venus.jpg",
+            texture: "../assets/textures/venus_surface.jpg",
+            atmosphereTexture: "../assets/textures/venus_atmosphere.jpg",
             description: "Venus is the second planet from the Sun and the hottest in our Solar System due to its thick atmosphere.",
             moons: [],
             hasAtmosphere: true,
@@ -72,7 +73,11 @@ const PLANETARY_DATA = {
             inclination: 0, // degrees (reference)
             mass: 5.972e24, // kg
             color: 0x6B93D6,
-            texture: "assets/textures/earth.jpg",
+            texture: "../assets/textures/earth_daymap.jpg",
+            nightTexture: "../assets/textures/earth_nightmap.jpg",
+            cloudsTexture: "../assets/textures/earth_clouds.jpg",
+            normalMap: "../assets/textures/earth_normal_map.tif",
+            specularMap: "../assets/textures/earth_specular_map.tif",
             description: "Earth is the third planet from the Sun and the only known planet to harbor life.",
             hasAtmosphere: true,
             atmosphereColor: 0x87CEEB,
@@ -84,7 +89,7 @@ const PLANETARY_DATA = {
                     orbitalPeriod: 27.32, // days
                     rotationPeriod: 655.7, // hours (tidally locked)
                     color: 0xC0C0C0,
-                    texture: "assets/textures/moon.jpg"
+                    texture: "../assets/textures/moon.jpg"
                 }
             ],
             facts: [
@@ -105,28 +110,9 @@ const PLANETARY_DATA = {
             inclination: 1.85, // degrees
             mass: 6.4171e23, // kg
             color: 0xCD5C5C,
-            texture: "assets/textures/mars.jpg",
+            texture: "../assets/textures/mars.jpg",
             description: "Mars is the fourth planet from the Sun, known as the Red Planet due to iron oxide on its surface.",
-            moons: [
-                {
-                    name: "Phobos",
-                    radius: 11.3, // km
-                    distance: 9376, // km from Mars
-                    orbitalPeriod: 0.32, // days
-                    rotationPeriod: 7.6, // hours
-                    color: 0x8B4513,
-                    texture: "assets/textures/phobos.jpg"
-                },
-                {
-                    name: "Deimos",
-                    radius: 6.2, // km
-                    distance: 23463, // km from Mars
-                    orbitalPeriod: 1.26, // days
-                    rotationPeriod: 30.3, // hours
-                    color: 0x8B4513,
-                    texture: "assets/textures/deimos.jpg"
-                }
-            ],
+            moons: [],
             hasAtmosphere: true,
             atmosphereColor: 0xFFB6C1,
             facts: [
@@ -147,42 +133,9 @@ const PLANETARY_DATA = {
             inclination: 1.304, // degrees
             mass: 1.8982e27, // kg
             color: 0xD8CA9D,
-            texture: "assets/textures/jupiter.jpg",
+            texture: "../assets/textures/jupiter.jpg",
             description: "Jupiter is the largest planet in our Solar System, a gas giant with a Great Red Spot storm.",
-            moons: [
-                {
-                    name: "Io",
-                    radius: 1821.6, // km
-                    distance: 421700, // km from Jupiter
-                    orbitalPeriod: 1.77, // days
-                    color: 0xFFFF99,
-                    texture: "assets/textures/io.jpg"
-                },
-                {
-                    name: "Europa",
-                    radius: 1560.8, // km
-                    distance: 671034, // km from Jupiter
-                    orbitalPeriod: 3.55, // days
-                    color: 0xE6E6FA,
-                    texture: "assets/textures/europa.jpg"
-                },
-                {
-                    name: "Ganymede",
-                    radius: 2634.1, // km
-                    distance: 1070412, // km from Jupiter
-                    orbitalPeriod: 7.15, // days
-                    color: 0x8C7853,
-                    texture: "assets/textures/ganymede.jpg"
-                },
-                {
-                    name: "Callisto",
-                    radius: 2410.3, // km
-                    distance: 1882709, // km from Jupiter
-                    orbitalPeriod: 16.69, // days
-                    color: 0x696969,
-                    texture: "assets/textures/callisto.jpg"
-                }
-            ],
+            moons: [],
             hasAtmosphere: true,
             atmosphereColor: 0xDEB887,
             facts: [
@@ -203,29 +156,13 @@ const PLANETARY_DATA = {
             inclination: 2.485, // degrees
             mass: 5.6834e26, // kg
             color: 0xFAD5A5,
-            texture: "assets/textures/saturn.jpg",
+            texture: "../assets/textures/saturn.jpg",
             description: "Saturn is the sixth planet from the Sun, famous for its prominent ring system.",
             hasRings: true,
+            ringTexture: "../assets/textures/saturn_ring_alpha.png",
             ringInnerRadius: 74500, // km
             ringOuterRadius: 140220, // km
-            moons: [
-                {
-                    name: "Titan",
-                    radius: 2574, // km
-                    distance: 1221830, // km from Saturn
-                    orbitalPeriod: 15.95, // days
-                    color: 0xDEB887,
-                    texture: "assets/textures/titan.jpg"
-                },
-                {
-                    name: "Enceladus",
-                    radius: 252.1, // km
-                    distance: 238020, // km from Saturn
-                    orbitalPeriod: 1.37, // days
-                    color: 0xF0F8FF,
-                    texture: "assets/textures/enceladus.jpg"
-                }
-            ],
+            moons: [],
             hasAtmosphere: true,
             atmosphereColor: 0xF5DEB3,
             facts: [
@@ -246,29 +183,12 @@ const PLANETARY_DATA = {
             inclination: 0.773, // degrees
             mass: 8.6810e25, // kg
             color: 0x4FD0E3,
-            texture: "assets/textures/uranus.jpg",
+            texture: "../assets/textures/uranus.jpg",
             description: "Uranus is an ice giant that rotates on its side, with a faint ring system.",
             hasRings: true,
             ringInnerRadius: 38000, // km
             ringOuterRadius: 51800, // km
-            moons: [
-                {
-                    name: "Miranda",
-                    radius: 235.8, // km
-                    distance: 129390, // km from Uranus
-                    orbitalPeriod: 1.41, // days
-                    color: 0xC0C0C0,
-                    texture: "assets/textures/miranda.jpg"
-                },
-                {
-                    name: "Ariel",
-                    radius: 578.9, // km
-                    distance: 190900, // km from Uranus
-                    orbitalPeriod: 2.52, // days
-                    color: 0xD3D3D3,
-                    texture: "assets/textures/ariel.jpg"
-                }
-            ],
+            moons: [],
             hasAtmosphere: true,
             atmosphereColor: 0x87CEEB,
             facts: [
@@ -289,18 +209,9 @@ const PLANETARY_DATA = {
             inclination: 1.77, // degrees
             mass: 1.02413e26, // kg
             color: 0x4B70DD,
-            texture: "assets/textures/neptune.jpg",
+            texture: "../assets/textures/neptune.jpg",
             description: "Neptune is the eighth and outermost planet, known for its deep blue color and strong winds.",
-            moons: [
-                {
-                    name: "Triton",
-                    radius: 1353.4, // km
-                    distance: 354759, // km from Neptune
-                    orbitalPeriod: -5.88, // days (retrograde)
-                    color: 0xC0C0C0,
-                    texture: "assets/textures/triton.jpg"
-                }
-            ],
+            moons: [],
             hasAtmosphere: true,
             atmosphereColor: 0x6495ED,
             facts: [

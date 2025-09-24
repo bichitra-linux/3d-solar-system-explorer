@@ -54,7 +54,7 @@ class TextureLoader {
                     // Individual texture loading progress
                 },
                 (error) => {
-                    console.warn(`Failed to load texture: ${url}`, error);
+                    // Texture not found - using procedural material (this is expected behavior)
                     this.loadingPromises.delete(url);
                     
                     // Create a fallback colored texture

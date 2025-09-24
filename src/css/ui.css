@@ -347,3 +347,95 @@
 .panel::-webkit-scrollbar-thumb:hover {
     background: rgba(255, 215, 0, 0.7);
 }
+
+/* Procedural materials note */
+.procedural-note {
+    font-size: 0.8em;
+    opacity: 0.8;
+    margin-top: 10px;
+    color: #ffd700;
+}
+
+/* Dwarf Planet Buttons */
+.dwarf-planet-btn {
+    position: relative;
+    opacity: 0.8;
+    font-size: 0.85em;
+}
+
+.dwarf-planet-btn::before {
+    content: "✦";
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    font-size: 0.7em;
+    color: #FFD700;
+    text-shadow: 0 0 3px #FFD700;
+}
+
+.dwarf-planet-btn:hover {
+    opacity: 1;
+}
+
+/* Camera Preset Buttons */
+.camera-presets {
+    margin: 10px 0;
+}
+
+.camera-presets h4 {
+    color: #00BFFF;
+    font-size: 12px;
+    margin: 0 0 5px 0;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.camera-preset-btn {
+    background: linear-gradient(145deg, #1a1a2e, #16213e);
+    border: 1px solid #00BFFF;
+    color: #FFFFFF;
+    padding: 8px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 11px;
+    margin: 2px;
+}
+
+.camera-preset-btn:hover {
+    background: linear-gradient(145deg, #00BFFF, #0080FF);
+    box-shadow: 0 4px 8px rgba(0, 191, 255, 0.3);
+    transform: translateY(-2px);
+}
+
+/* Quick Actions */
+.quick-actions {
+    margin: 10px 0;
+}
+
+.quick-actions h4 {
+    color: #FFD700;
+    font-size: 12px;
+    margin: 0 0 5px 0;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.quick-action-btn {
+    background: linear-gradient(145deg, #2d1b00, #3d2200);
+    border: 1px solid #FFD700;
+    color: #FFFFFF;
+    padding: 8px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 11px;
+    margin: 2px;
+}
+
+.quick-action-btn:hover {
+    background: linear-gradient(145deg, #FFD700, #FFA500);
+    color: #000000;
+    box-shadow: 0 4px 8px rgba(255, 215, 0, 0.3);
+    transform: translateY(-2px);
+}
