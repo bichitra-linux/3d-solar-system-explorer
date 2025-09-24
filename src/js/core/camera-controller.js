@@ -23,6 +23,9 @@ class CameraController {
         
         // Initialize controls
         this.init();
+        
+        // Debug: Check if method exists
+        console.log('🔍 animateToPosition method exists:', typeof this.animateToPosition === 'function');
     }
     
     // Initialize camera controls
@@ -806,6 +809,50 @@ class CameraController {
         if (enable && this.focusedPlanet) {
             console.log(`Following ${this.focusedPlanet.name}...`);
         }
+    }
+    
+    animateToPosition(targetPosition, targetLookAt, duration = 2000) {
+        console.log('🎯 animateToPosition called with:', targetPosition, targetLookAt);
+        // Store current position and target
+        const startPosition = this.camera.position.clone();
+        const startTarget = this.controls.target.clone();
+        
+        // Create target vectors
+        const endPosition = new THREE.Vector3(targetPosition.x, targetPosition.y, targetPosition.z);
+        const endTarget = new THREE.Vector3(targetLookAt.x, targetLookAt.y, targetLookAt.z);
+        
+        // Animation parameters
+        const startTime = Date.now();
+        
+        const animateCamera = () => {
+            const elapsed = Date.now() - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            
+            // Easing function (ease-in-out)
+            const eased = progress < 0.5 
+                ? 2 * progress * progress 
+                : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+            
+            // Interpolate position
+            this.camera.position.lerpVectors(startPosition, endPosition, eased);
+            
+            // Interpolate target
+            const currentTarget = new THREE.Vector3().lerpVectors(startTarget, endTarget, eased);
+            this.controls.target.copy(currentTarget);
+            
+            // Update controls
+            this.controls.update();
+            
+            // Continue animation if not complete
+            if (progress < 1) {
+                requestAnimationFrame(animateCamera);
+            } else {
+                console.log('Camera animation completed');
+            }
+        };
+        
+        // Start the animation
+        animateCamera();
     }
 }
 
